@@ -67,5 +67,7 @@ console.log(`Binario Node ${nodeVersion} con icona Leggio: ${built}`);
 // 3. Impacchetta con il binario modificato.
 const out = path.join(ROOT, 'dist', 'Leggio.exe');
 fs.mkdirSync(path.dirname(out), { recursive: true });
-execFileSync(npx, ['pkg', '.', '--targets', `${NODE_RANGE}-win-x64`, '--output', out], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PKG_CACHE_PATH: customCache } });
+// --no-bytecode/--public: niente bytecode V8 precompilato. Il bytecode generato su un sistema diverso
+// (es. Linux) viene rifiutato da Windows all'avvio; il sorgente è comunque pubblico (AGPL).
+execFileSync(npx, ['pkg', '.', '--targets', `${NODE_RANGE}-win-x64`, '--no-bytecode', '--public-packages', '*', '--public', '--output', out], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PKG_CACHE_PATH: customCache } });
 console.log(`\nFatto: ${out} (${(fs.statSync(out).size / 1048576).toFixed(1)} MB)`);

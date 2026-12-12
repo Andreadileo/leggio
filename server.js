@@ -673,7 +673,7 @@ function listen(app, port, host, label, attempt, onReady) {
   const server = app.listen(port, host, () => onReady(port));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE' && attempt < 10) { console.log(`Porta ${port} occupata, provo ${port + 1}...`); listen(app, port + 1, host, label, attempt + 1, onReady); }
-    else { console.error(`Avvio ${label} fallito:`, err.message); process.exit(1); }
+    else { console.error(`Avvio ${label} fallito:`, err.message); fatalExit(); }
   });
 }
 
@@ -705,6 +705,16 @@ function start() {
   }
   telegram.start(); // parte solo se configurato, attivo e non bloccato
 }
+
+// Nell'.exe la finestra si chiuderebbe subito e l'errore sparirebbe: la teniamo aperta finché l'utente preme Invio.
+function fatalExit() {
+  if (process.pkg && process.stdin.isTTY) {
+    console.error('\nLeggio non è partito. Premi Invio per chiudere questa finestra.');
+    process.stdin.resume();
+    process.stdin.once('data', () => process.exit(1));
+  } else process.exit(1);
+}
+if (process.pkg) process.on('uncaughtException', (err) => { console.error('Errore:', err && err.stack ? err.stack : err); fatalExit(); });
 
 // Rete di sicurezza: un errore imprevisto viene registrato, non spegne Leggio.
 process.on('unhandledRejection', (err) => { console.error('Errore non gestito:', err && err.message ? err.message : err); });
