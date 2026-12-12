@@ -36,6 +36,17 @@ Download **[Leggio.exe](https://github.com/Andreadileo/leggio/releases/latest/do
 
 The file isn't digitally signed yet, so Windows may show *"Windows protected your PC"*: click **More info → Run anyway**. You can check what you're running: the source of every release is in this repository.
 
+**App and terminal, like Claude.** Double-click Leggio.exe and the console opens in an app-style window while Leggio keeps running in the background (stop it from the console's *Stop Leggio* button). In *Security → Leggio on this PC* click **Install**: Leggio goes into the Start menu and you get the `leggio` command in the terminal.
+
+```text
+leggio              asks: continue in the terminal, or open the app
+leggio terminale    mail, search, tokens and status right in the terminal
+leggio apri         open the app window
+leggio avvia        keep Leggio in this terminal, no window (Ctrl+C to stop)
+leggio stato        is it running, on which port, where the data is
+leggio stop         stop Leggio
+```
+
 There is also a step-by-step **[player’s guide (PDF, Italian)](site/leggio-guida.pdf)**.
 
 ## Quick start (from source)
@@ -106,6 +117,7 @@ What Leggio guarantees, by design:
 What it doesn't:
 - **The injection detector is a heuristic.** It lowers the risk; it doesn't remove it.
 - **Run agents as a different OS user, or in a sandbox.** The console password stops agents that can only make HTTP requests. A program running as *your* user can read Leggio's data folder directly, decrypt the mailbox passwords and use them without Leggio. No local app can prevent that; operating-system permissions can.
+- **In the background** (double-clicking the exe) there's no window to show the first-run and emergency codes, so they go in `running.json` in the data folder, readable by your user like the rest of the data. `leggio stato` shows them.
 - **Without the lock on restart**, the encryption key sits next to the data. That protects a copied `accounts.json`, not a compromised computer.
 - **The console password can't be recovered.** If you lose it, delete the data folder and reconnect everything.
 - **Outlook.com and most Microsoft 365 accounts** no longer accept plain IMAP passwords and need OAuth, which Leggio doesn't support yet.
@@ -116,7 +128,7 @@ Found a vulnerability? Please read [SECURITY.md](SECURITY.md) and report it priv
 
 ## Tests
 
-The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 85 tests in all. On Linux:
+The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 98 tests in all. On Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

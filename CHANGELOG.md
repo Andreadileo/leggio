@@ -4,9 +4,13 @@ Leggio was created by Andrea Di Leo in Rome in **July 2026**. It started under t
 
 *Leggio è stato creato da Andrea Di Leo a Roma nel **luglio 2026**. È nato con il nome Relvane ed è diventato open source come Leggio nel novembre 2026.*
 
-## 1.1.0 — 2026-11-10
+## 1.1.0 — 2026-12-12
 
 - **Leggio.exe**: a single Windows file, nothing to install (built with `npm run build:exe`)
+- **App mode**: double-clicking Leggio.exe starts Leggio in the background and opens the console in an app-style window (Edge or Chrome, no address bar). Closing the window doesn't stop Leggio; the console has a *Stop Leggio* button
+- **`leggio` command**: *Security → Leggio on this PC → Install* adds Leggio to the Start menu and the `leggio` command to the terminal (no admin rights). `leggio` asks whether to continue in the terminal or open the app; in the terminal you can list, search and read mail, manage tokens, check status and stop Leggio. `leggio avvia` keeps Leggio in the foreground with no window, for servers and power users
+- One Leggio per data folder: a second instance on the same folder no longer starts
+- If Leggio can't start, the window stays open and shows the error
 - **Encrypted backup**: export mailboxes, tokens, processed log and Telegram bot to a password-protected file and import it on another computer, keeping the same IDs and tokens
 - **Update notice**: the console checks GitHub once a day for a newer release; can be turned off (`LEGGIO_UPDATE_CHECK=0` or from the console)
 - The Windows launcher now uses the same data folder as the .exe (`%APPDATA%\Leggio`)

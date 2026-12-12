@@ -60,7 +60,7 @@ function showGate(mode) {
   show($('gateCodeWrap'), setup); show($('gatePass2Wrap'), setup); show($('gateWarn'), setup);
   $('gateCode').required = setup; $('gatePass2').required = setup;
   $('gateSubmit').textContent = setup ? 'Crea la password' : mode === 'locked' ? 'Sblocca' : 'Entra';
-  $('gateCodeLabel').textContent = 'Codice di primo avvio (lo trovi nella finestra di Leggio)';
+  $('gateCodeLabel').textContent = 'Codice di primo avvio (nella finestra di Leggio, oppure scrivi «leggio stato» nel terminale)';
   $('gateCode').value = '';
   // Il codice arriva nell'indirizzo aperto da Leggio (#setup=...): non serve copiarlo a mano.
   const m = location.hash.match(/setup=([A-Z0-9]{12})/);
@@ -144,6 +144,31 @@ $('bkImportForm').addEventListener('submit', async (e) => {
     $('bkImportOk').textContent = `Importate ${r.addedBoxes} caselle e ${r.addedTokens} token` + (r.skippedBoxes ? ` (${r.skippedBoxes} già presenti, saltate)` : '') + (r.telegramImported ? ', più il bot Telegram' : '') + '.';
     await loadAccounts();
   } catch (err) { $('bkImportErr').textContent = err.message; }
+});
+$('shutdownBtn').addEventListener('click', async () => {
+  if (!confirm('Spegnere Leggio? Agenti e bot smettono di leggere la posta finché non lo riaccendi.')) return;
+  try { await api('/admin/shutdown', { method: 'POST' }); } catch (_) {}
+  setSession(null);
+  document.body.innerHTML = '<main style="max-width:420px;margin:18vh auto;padding:24px;font-family:inherit;text-align:center"><h1 style="margin-bottom:12px">Leggio è spento</h1><p class="muted">Puoi chiudere questa finestra. Per riaccenderlo apri Leggio dal menu Start, oppure scrivi «leggio» nel terminale.</p></main>';
+});
+function renderInstall() {
+  const st = status.install || {};
+  show($('installPanel'), !!st.supported);
+  if (!st.supported) return;
+  $('installErr').textContent = '';
+  $('installState').textContent = st.installed ? 'Installato' : 'Non installato';
+  $('installText').textContent = !st.installed
+    ? 'Aggiunge Leggio al menu Start e il comando «leggio» al terminale, come un programma normale. Non servono permessi di amministratore e i tuoi dati non si spostano.'
+    : st.runningInstalled
+      ? `Stai usando la copia installata: la trovi nel menu Start, e nel terminale basta scrivere «leggio». «Ripara» rifà menu Start e comando se qualcosa non va.`
+      : `Stai usando un altro Leggio.exe, non quello installato. «Aggiorna» mette questa versione al posto di quella installata (in ${st.dir}).`;
+  $('installBtn').textContent = st.installed ? (st.runningInstalled ? 'Ripara' : 'Aggiorna con questa versione') : 'Installa';
+}
+$('installBtn').addEventListener('click', async () => {
+  $('installErr').textContent = ''; $('installBtn').disabled = true;
+  try { const r = await api('/admin/install', { method: 'POST' }); status.install = r; renderInstall(); toast(r.message); }
+  catch (err) { $('installErr').textContent = err.message; }
+  finally { $('installBtn').disabled = false; }
 });
 $('logoutBtn').addEventListener('click', async () => { try { await api('/admin/logout', { method: 'POST' }); } catch (_) {} setSession(null); location.reload(); });
 
@@ -482,6 +507,7 @@ async function loadAudit() {
 // ================= Sicurezza =================
 function renderSecurity() {
   renderUpdate();
+  renderInstall();
   const lock = !!status.lockOnRestart;
   $('lockText').textContent = lock
     ? 'Attivo. La chiave che cifra le password delle caselle e il token del bot è protetta dalla password della console: dopo ogni riavvio nessun agente e nessun bot legge la posta finché non entri qui.'

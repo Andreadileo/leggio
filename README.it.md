@@ -42,6 +42,17 @@ Scarica **[Leggio.exe](https://github.com/Andreadileo/leggio/releases/latest/dow
 
 Il file non è ancora firmato digitalmente, quindi Windows può mostrare *"Windows ha protetto il PC"*: clicca **Ulteriori informazioni → Esegui comunque**. Puoi verificare cosa stai eseguendo: il codice di ogni versione è in questo repository.
 
+**App e terminale, come Claude.** Con un doppio clic su Leggio.exe la console si apre in una finestra tipo app, mentre Leggio resta acceso in background (lo spegni dal pulsante *Spegni Leggio* della console). In *Sicurezza → Leggio su questo PC* clicca **Installa**: Leggio va nel menu Start e nel terminale hai il comando `leggio`.
+
+```text
+leggio              chiede: continui nel terminale o apri l'app?
+leggio terminale    posta, ricerca, token e stato direttamente nel terminale
+leggio apri         apre la finestra dell'app
+leggio avvia        tiene Leggio in questo terminale, senza finestre (Ctrl+C per spegnere)
+leggio stato        se è acceso, su quale porta, dove sono i dati
+leggio stop         spegne Leggio
+```
+
 C'è anche una **[guida passo per passo in PDF](site/leggio-guida.pdf)**: installazione, caselle, token, Telegram, sicurezza e problemi comuni.
 
 ## Avvio rapido (dal codice)
@@ -108,6 +119,7 @@ Cosa Leggio garantisce, per come è costruito:
 Cosa non garantisce:
 - **Il rilevatore di injection è un'euristica.** Riduce il rischio, non lo elimina.
 - **Fai girare gli agenti con un altro utente del sistema, o in una sandbox.** La password della console ferma gli agenti che possono solo fare richieste HTTP. Un programma che gira con il *tuo* utente può leggere direttamente la cartella dati di Leggio, decifrare le password delle caselle e usarle senza passare da Leggio. Nessun programma locale può impedirlo: lo fanno i permessi del sistema operativo.
+- **In background** (doppio clic sull'exe) non c'è una finestra dove mostrare il codice di primo avvio e quello di emergenza: finiscono in `running.json` nella cartella dati, leggibile dal tuo utente come il resto dei dati. Li vedi con `leggio stato`.
 - **Senza blocco al riavvio** la chiave sta accanto ai dati. Protegge da una copia di `accounts.json`, non da un computer compromesso.
 - **La password della console non si recupera.** Se la perdi, cancella la cartella dati e ricollega tutto.
 - **Outlook.com e la maggior parte degli account Microsoft 365** non accettano più la password IMAP semplice. Serve OAuth, che Leggio non supporta ancora.
@@ -118,7 +130,7 @@ Hai trovato una vulnerabilità? Leggi [SECURITY.md](SECURITY.md) e segnalala in 
 
 ## Test
 
-I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 85 test in tutto. Su Linux:
+I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 98 test in tutto. Su Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

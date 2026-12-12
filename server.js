@@ -14,6 +14,7 @@ const { simpleParser } = require('mailparser');
 const { scanContent, wrapForAgent } = require('./lib-security');
 const { fixMojibake, bestText } = require('./lib-mail');
 const store = require('./lib-store');
+const runtime = require('./lib-runtime');
 
 const VERSION = require('./package.json').version;
 const PORT = Number(process.env.PORT) || 4000;
@@ -355,9 +356,9 @@ admin.use('/admin', express.json({ limit: '256kb' }));
 admin.get('/admin/status', (req, res) => {
   const setupRequired = !consoleAuth.isSetUp();
   const loggedIn = !setupRequired && !vault.isLocked() && hasSession(req);
-  const out = { version: VERSION, setupRequired, locked: vault.isLocked(), loggedIn };
+  const out = { version: VERSION, setupRequired, locked: vault.isLocked(), loggedIn, background: !!RUN.background };
   // Il resto solo a chi è entrato nella console.
-  if (loggedIn) Object.assign(out, { dataDir: DATA_DIR, lockOnRestart: vault.hasMaster(), accounts: loadAccounts().length, apiBase: API_ONLY_LOCAL ? null : `${HOST}:${PORT}` });
+  if (loggedIn) Object.assign(out, { install: installer.state(), dataDir: DATA_DIR, lockOnRestart: vault.hasMaster(), accounts: loadAccounts().length, apiBase: API_ONLY_LOCAL ? null : `${HOST}:${PORT}` });
   res.json(out);
 });
 
@@ -377,6 +378,7 @@ admin.post('/admin/setup', (req, res) => {
   }
   try { consoleAuth.set(password); } catch (err) { return res.status(400).json({ error: err.message }); }
   audit({ event: 'console_setup', ip });
+  updateRun({ setupCode: undefined });
   telegram.start();
   res.json({ ok: true, session: newSession() });
 });
@@ -391,7 +393,8 @@ admin.post('/admin/login', (req, res) => {
     const fresh = !consoleAuth.emergencyCode;
     const c = consoleAuth.ensureEmergencyCode();
     if (fresh) console.log(`\n  Troppi tentativi sbagliati sulla console. Per entrare subito usa questo codice di emergenza: ${c}\n`);
-    return res.status(429).json({ error: 'Troppi tentativi sbagliati. Aspetta un minuto, oppure inserisci anche il codice di emergenza che trovi nella finestra di Leggio.', needCode: true });
+    if (fresh && RUN.background) updateRun({ emergencyCode: c });
+    return res.status(429).json({ error: RUN.background ? 'Troppi tentativi sbagliati. Aspetta un minuto, oppure inserisci anche il codice di emergenza: lo vedi scrivendo «leggio stato» nel terminale, oppure nel file running.json della cartella dati.' : 'Troppi tentativi sbagliati. Aspetta un minuto, oppure inserisci anche il codice di emergenza che trovi nella finestra di Leggio.', needCode: true });
   }
   const okConsole = consoleAuth.verify(password);
   // Se un cambio password si era interrotto a metà, la chiave dei dati ha già la password nuova: la si accetta e si riallinea.
@@ -404,6 +407,7 @@ admin.post('/admin/login', (req, res) => {
     telegram.start(); // il token del bot si può decifrare solo ora
   }
   failures.delete(ip);
+  if (RUN.info && RUN.info.emergencyCode) updateRun({ emergencyCode: undefined });
   audit({ event: 'login', ip });
   res.json({ ok: true, session: newSession() });
 });
@@ -633,6 +637,18 @@ admin.post('/admin/telegram/test', async (req, res) => {
 admin.post('/admin/telegram/unlink', (req, res) => { telegram.unlink(); audit({ event: 'telegram_unlinked' }); res.json(telegram.publicState()); });
 admin.delete('/admin/telegram', (req, res) => { telegram.remove(); audit({ event: 'telegram_removed' }); res.json(telegram.publicState()); });
 
+// Spegnimento dalla console (serve quando Leggio gira in background, senza finestra).
+admin.post('/admin/shutdown', (req, res) => {
+  audit({ event: 'shutdown', ip: req.socket.remoteAddress });
+  res.json({ ok: true });
+  setTimeout(() => process.exit(0), 300);
+});
+// Installazione sul PC (solo .exe per Windows): menu Start e comando `leggio` nel terminale.
+admin.post('/admin/install', (req, res) => {
+  try { res.json(installer.install()); }
+  catch (err) { res.status(400).json({ error: err.message }); }
+});
+
 // Vista posta per la console
 admin.get('/admin/inbox', async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
@@ -677,7 +693,36 @@ function listen(app, port, host, label, attempt, onReady) {
   });
 }
 
-function start() {
+// Stato di questa istanza in running.json (porta, processo, codici da mostrare quando non c'è una finestra).
+const RUN = { background: false, info: null };
+function updateRun(patch) {
+  if (!RUN.info) return;
+  Object.assign(RUN.info, patch);
+  for (const k of Object.keys(RUN.info)) if (RUN.info[k] === undefined) delete RUN.info[k];
+  try { runtime.writeRun(DATA_DIR, RUN.info); } catch (_) {}
+}
+const installer = require('./lib-install');
+
+async function start(opts = {}) {
+  RUN.background = !!opts.background;
+  // Una sola istanza per cartella dati: due processi sugli stessi file si pesterebbero i piedi.
+  const other = await runtime.findRunning(DATA_DIR);
+  if (other && other.pid !== process.pid) {
+    console.log(`Leggio è già acceso per questa cartella dati (porta ${other.port}, processo ${other.pid}).`);
+    console.log(`Console: http://localhost:${other.port}`);
+    if (opts.onAlreadyRunning) return opts.onAlreadyRunning(other);
+    process.exit(0);
+  }
+  let apiPort = null;
+  const registerRun = (consolePort) => {
+    RUN.info = { pid: process.pid, port: consolePort, apiPort: apiPort || consolePort, version: VERSION, background: RUN.background, dataDir: DATA_DIR, startedAt: new Date().toISOString() };
+    if (RUN.background && !consoleAuth.isSetUp()) RUN.info.setupCode = consoleAuth.setupCode;
+    try { runtime.writeRun(DATA_DIR, RUN.info); } catch (err) { console.error('Non riesco a scrivere running.json:', err.message); }
+    const bye = () => runtime.clearRun(DATA_DIR, process.pid);
+    process.on('exit', bye);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
+    if (opts.onReady) opts.onReady(RUN.info);
+  };
   const showUrl = (p) => `http://localhost:${p}`;
   const announceConsole = (p) => {
     console.log(`Console di amministrazione: ${showUrl(p)}`);
@@ -692,7 +737,8 @@ function start() {
     } else if (vault.isLocked()) {
       console.log('Stato: BLOCCATO dopo il riavvio — entra nella console con la tua password per sbloccarlo.');
     }
-    if (process.pkg || process.env.OPEN_BROWSER === '1') openBrowser(open);
+    registerRun(p);
+    if (process.env.OPEN_BROWSER === '1') openBrowser(open);
   };
   if (API_ONLY_LOCAL && ADMIN_PORT === PORT) {
     listen(makeApp([api, admin]), PORT, HOST, 'Leggio', 0, (p) => {
@@ -700,15 +746,17 @@ function start() {
       announceConsole(p);
     });
   } else {
-    listen(makeApp([api]), PORT, HOST, 'API', 0, (p) => console.log(`API Leggio ${VERSION} su ${HOST}:${p} — usala solo dietro HTTPS`));
-    listen(makeApp([admin]), ADMIN_PORT, '127.0.0.1', 'console', 0, announceConsole);
+    listen(makeApp([api]), PORT, HOST, 'API', 0, (p) => {
+      apiPort = p; console.log(`API Leggio ${VERSION} su ${HOST}:${p} — usala solo dietro HTTPS`);
+      listen(makeApp([admin]), ADMIN_PORT, '127.0.0.1', 'console', 0, announceConsole);
+    });
   }
   telegram.start(); // parte solo se configurato, attivo e non bloccato
 }
 
 // Nell'.exe la finestra si chiuderebbe subito e l'errore sparirebbe: la teniamo aperta finché l'utente preme Invio.
 function fatalExit() {
-  if (process.pkg && process.stdin.isTTY) {
+  if (process.pkg && process.stdin.isTTY && !RUN.background) {
     console.error('\nLeggio non è partito. Premi Invio per chiudere questa finestra.');
     process.stdin.resume();
     process.stdin.once('data', () => process.exit(1));

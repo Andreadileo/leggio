@@ -23,13 +23,13 @@
     "url": "https://github.com/Andreadileo/leggio/issues"
   },
   "main": "server.js",
-  "bin": "server.js",
+  "bin": "main.js",
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run-tests.js && node test/telegram-tests.js",
+    "test": "node test/run-tests.js && node test/telegram-tests.js && node test/cli-tests.js",
     "test:local": "TEST_IMAP_HOST=127.0.0.1 TEST_IMAP_PORT=1143 TEST_USER1=personale@test.it TEST_PASS1=pw-personale TEST_USER2=lavoro@test.it TEST_PASS2=pw-lavoro npm test",
     "build:exe": "node scripts/build-exe.js"
   },
@@ -51,7 +51,11 @@
       "lib-security.js",
       "lib-mail.js",
       "lib-store.js",
-      "lib-telegram.js"
+      "lib-telegram.js",
+      "lib-runtime.js",
+      "lib-install.js",
+      "cli.js",
+      "server.js"
     ],
     "targets": [
       "node22-win-x64"
