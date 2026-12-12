@@ -36,6 +36,8 @@ Download **[Leggio.exe](https://github.com/Andreadileo/leggio/releases/latest/do
 
 The file isn't digitally signed yet, so Windows may show *"Windows protected your PC"*: click **More info → Run anyway**. You can check what you're running: the source of every release is in this repository.
 
+There is also a step-by-step **[player’s guide (PDF, Italian)](site/leggio-guida.pdf)**.
+
 ## Quick start (from source)
 
 You need [Node.js](https://nodejs.org) **20.19 or newer**.

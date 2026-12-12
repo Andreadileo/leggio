@@ -46,6 +46,7 @@
     lim4: 'Il bot Telegram funziona mentre Leggio è acceso. Per avvisi a ogni ora, fallo girare su un server.',
     lim5: 'La console per ora è in italiano. Una versione inglese è benvenuta come contributo.',
     inst_h: 'Installa',
+    guide_btn: 'Guida del giocatore (PDF)', guide_p: 'Tutto Leggio in 11 pagine, passo per passo: installazione, caselle, token, Telegram, sicurezza, server e problemi comuni.',
     s1h: 'Scarica Leggio', s1: 'Su Windows scarica <a href="DL_URL">Leggio.exe</a> e fai doppio clic: non c’è niente da installare. Il file non è ancora firmato digitalmente, quindi Windows può dire di aver protetto il PC: clicca <b>Ulteriori informazioni</b> e poi <b>Esegui comunque</b>.',
     s2h: 'Oppure avvialo dal codice', s2: 'Su Mac, Linux o un server. Serve Node.js 20.19 o successivo, da <a href="https://nodejs.org">nodejs.org</a>.',
     s3h: 'Configuralo dalla console', s3: 'Apri <code>http://localhost:4000</code>. Scegli la password della console, collega una casella (i preset spiegano cosa vuole ogni provider) e crea un token per il tuo agente. Cambi computer? Esporta un backup cifrato e importalo lì.',

@@ -42,6 +42,8 @@ Scarica **[Leggio.exe](https://github.com/Andreadileo/leggio/releases/latest/dow
 
 Il file non è ancora firmato digitalmente, quindi Windows può mostrare *"Windows ha protetto il PC"*: clicca **Ulteriori informazioni → Esegui comunque**. Puoi verificare cosa stai eseguendo: il codice di ogni versione è in questo repository.
 
+C'è anche una **[guida passo per passo in PDF](site/leggio-guida.pdf)**: installazione, caselle, token, Telegram, sicurezza e problemi comuni.
+
 ## Avvio rapido (dal codice)
 
 Serve [Node.js](https://nodejs.org) **20.19 o successivo**.
