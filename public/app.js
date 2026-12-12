@@ -151,6 +151,32 @@ $('shutdownBtn').addEventListener('click', async () => {
   setSession(null);
   document.body.innerHTML = '<main style="max-width:420px;margin:18vh auto;padding:24px;font-family:inherit;text-align:center"><h1 style="margin-bottom:12px">Leggio è spento</h1><p class="muted">Puoi chiudere questa finestra. Per riaccenderlo apri Leggio dal menu Start, oppure scrivi «leggio» nel terminale.</p></main>';
 });
+async function renderRecap() {
+  try {
+    const r = await api('/admin/recap');
+    show($('recapWinRow'), !!r.windowsSupported);
+    $('recapWin').checked = !!r.windows; $('recapTg').checked = !!r.telegram;
+  } catch (_) {}
+}
+for (const id of ['recapWin', 'recapTg']) $(id).addEventListener('change', async () => {
+  try { await api('/admin/recap', { method: 'POST', body: { windows: $('recapWin').checked, telegram: $('recapTg').checked } }); toast('Salvato'); } catch (err) { toast(err.message); }
+});
+$('recapTest').addEventListener('click', async () => {
+  $('recapTest').disabled = true; $('recapMsg').textContent = 'Preparo il recap…';
+  try {
+    const r = await api('/admin/recap/test', { method: 'POST' });
+    const parts = [];
+    if (r.windows) parts.push(r.windows.ok ? 'notifica inviata' + (r.windows.as === 'PowerShell' ? ' (a nome di PowerShell)' : '') : 'notifica non riuscita: ' + (r.windows.reason === 'not_windows' ? 'solo su Windows' : r.windows.reason));
+    if (r.telegram) parts.push(r.telegram.ok ? 'messaggio Telegram inviato' : 'Telegram: ' + r.telegram.reason);
+    $('recapMsg').textContent = parts.join(' · ');
+  } catch (err) { $('recapMsg').textContent = err.message; }
+  finally { $('recapTest').disabled = false; }
+});
+$('autostartBtn').addEventListener('click', async () => {
+  $('installErr').textContent = '';
+  try { const r = await api('/admin/autostart', { method: 'POST', body: { on: !(status.install && status.install.autostart) } }); status.install = r; renderInstall(); }
+  catch (err) { $('installErr').textContent = err.message; }
+});
 function renderInstall() {
   const st = status.install || {};
   show($('installPanel'), !!st.supported);
@@ -163,6 +189,9 @@ function renderInstall() {
       ? `Stai usando la copia installata: la trovi nel menu Start, e nel terminale basta scrivere «leggio». «Ripara» rifà menu Start e comando se qualcosa non va.`
       : `Stai usando un altro Leggio.exe, non quello installato. «Aggiorna» mette questa versione al posto di quella installata (in ${st.dir}).`;
   $('installBtn').textContent = st.installed ? (st.runningInstalled ? 'Ripara' : 'Aggiorna con questa versione') : 'Installa';
+  show($('autostartRow'), !!st.installed);
+  $('autostartState').textContent = st.autostart ? 'Avvio all\'accensione: attivo' : 'Avvio all\'accensione: spento';
+  $('autostartBtn').textContent = st.autostart ? 'Spegni' : 'Attiva';
 }
 $('installBtn').addEventListener('click', async () => {
   $('installErr').textContent = ''; $('installBtn').disabled = true;
@@ -340,7 +369,7 @@ async function openMsg(key) {
 
 // ================= Caselle =================
 const PRESETS = {
-  gmail: { host: 'imap.gmail.com', pass: 'Password per le app', hint: 'In Gmail attiva IMAP (Impostazioni, Inoltro e POP/IMAP). Poi attiva la verifica in due passaggi e crea una password per le app su myaccount.google.com/apppasswords: usa quella qui, non la password di Google.' },
+  gmail: { host: 'imap.gmail.com', pass: 'Password per le app', hint: 'Attiva la verifica in due passaggi e crea una password per le app su myaccount.google.com/apppasswords (16 lettere): usa quella qui, non la password di Google. IMAP su Gmail è sempre attivo. Gli account aziendali (Google Workspace) possono averlo bloccato dall\'amministratore.' },
   outlook: { host: 'outlook.office365.com', warn: true, hint: 'Microsoft ha tolto l\'accesso IMAP con password semplice per Outlook.com e per la maggior parte degli account Microsoft 365: ora serve OAuth, che Leggio non supporta ancora. Puoi provare, ma è probabile che la verifica non passi.' },
   icloud: { host: 'imap.mail.me.com', pass: 'Password specifica per app', hint: 'Crea una password specifica per le app su account.apple.com (Accesso e sicurezza). Come utente usa l\'indirizzo iCloud completo.' },
   yahoo: { host: 'imap.mail.yahoo.com', pass: 'Password per le app', hint: 'Crea una password per le app dalla sezione Sicurezza dell\'account Yahoo e usala qui.' },
@@ -508,6 +537,7 @@ async function loadAudit() {
 function renderSecurity() {
   renderUpdate();
   renderInstall();
+  renderRecap();
   const lock = !!status.lockOnRestart;
   $('lockText').textContent = lock
     ? 'Attivo. La chiave che cifra le password delle caselle e il token del bot è protetta dalla password della console: dopo ogni riavvio nessun agente e nessun bot legge la posta finché non entri qui.'
@@ -547,7 +577,14 @@ $('lockForm').addEventListener('submit', async (e) => {
 function renderDocs() {
   const base = status.apiBase ? 'https://' + status.apiBase.replace(/^0\.0\.0\.0/, 'tuo-server') : location.origin;
   document.querySelectorAll('#view-docs code.base').forEach(c => { c.textContent = base; });
-  document.querySelectorAll('#view-docs pre.code').forEach(p => { if (!p.dataset.raw) p.dataset.raw = p.textContent; p.textContent = p.dataset.raw.replaceAll('BASE', base); });
+  const win = status && status.platform === 'win32';
+  show($('psDocs'), win);
+  document.querySelectorAll('#view-docs pre.code').forEach(p => {
+    if (!p.dataset.raw) p.dataset.raw = p.textContent;
+    let t = p.dataset.raw.replaceAll('BASE', base);
+    if (win) t = /^curl -X POST/.test(t) ? '# In PowerShell le virgolette del JSON verso curl.exe si rompono:\n# usa l\'esempio Invoke-RestMethod qui sotto.' : t.replace(/^curl /gm, 'curl.exe '); // PowerShell: «curl» è un alias
+    p.textContent = t;
+  });
 }
 
 // ================= Demo =================

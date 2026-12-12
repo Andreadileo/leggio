@@ -9,6 +9,9 @@ Leggio was created by Andrea Di Leo in Rome in **July 2026**. It started under t
 - **Leggio.exe**: a single Windows file, nothing to install (built with `npm run build:exe`)
 - **App mode**: double-clicking Leggio.exe starts Leggio in the background and opens the console in an app-style window (Edge or Chrome, no address bar). Closing the window doesn't stop Leggio; the console has a *Stop Leggio* button
 - **`leggio` command**: *Security → Leggio on this PC → Install* adds Leggio to the Start menu and the `leggio` command to the terminal (no admin rights). `leggio` asks whether to continue in the terminal or open the app; in the terminal you can list, search and read mail, manage tokens, check status and stop Leggio. `leggio avvia` keeps Leggio in the foreground with no window, for servers and power users
+- **Start with Windows** (*Security → Leggio on this PC*, or `leggio avvio-automatico si`): Leggio starts in the background when you log in
+- **"While you were away" recap**: when Leggio starts again it tells you what arrived while it was off (count per mailbox, senders, subjects, suspicious ones flagged), as a Windows notification and/or a Telegram message. No AI involved: the mail text never leaves Leggio. Mail already in the recap doesn't also arrive as single Telegram alerts
+- API page: PowerShell examples and `curl.exe` on Windows; up-to-date Gmail instructions
 - One Leggio per data folder: a second instance on the same folder no longer starts
 - If Leggio can't start, the window stays open and shows the error
 - **Encrypted backup**: export mailboxes, tokens, processed log and Telegram bot to a password-protected file and import it on another computer, keeping the same IDs and tokens

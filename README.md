@@ -47,6 +47,8 @@ leggio stato        is it running, on which port, where the data is
 leggio stop         stop Leggio
 ```
 
+**Start with Windows and a recap of what you missed.** Turn on *Start with Windows* and Leggio starts in the background when you log in. Each time it starts it tells you what arrived while it was off, as a Windows notification and/or a Telegram message: how many emails per mailbox, from whom, with what subject, and which ones look suspicious. No AI involved; the text of your mail stays in Leggio.
+
 There is also a step-by-step **[player’s guide (PDF, Italian)](site/leggio-guida.pdf)**.
 
 ## Quick start (from source)
@@ -128,7 +130,7 @@ Found a vulnerability? Please read [SECURITY.md](SECURITY.md) and report it priv
 
 ## Tests
 
-The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 98 tests in all. On Linux:
+The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 103 tests in all. On Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

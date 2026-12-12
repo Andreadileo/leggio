@@ -176,6 +176,18 @@ const telegram = new TelegramBot({
   message: fetchMessage,
 });
 
+// ---------- Recap "mentre eri via" ----------
+const { Recap } = require('./lib-recap');
+const notifier = require('./lib-notify');
+const recap = new Recap({
+  dataDir: DATA_DIR, telegram, audit,
+  accounts: () => loadAccounts(), inbox: inboxFor, message: fetchMessage,
+  notify: (o) => notifier.notify(o),
+  settings: () => store.readJson(FILES.settings, {}),
+  isLocked: () => vault.isLocked(),
+  consoleUrl: () => RUN.info ? `http://localhost:${RUN.info.port}` : `http://localhost:${ADMIN_PORT}`,
+});
+
 // ---------- Rate limit in memoria ----------
 function makeLimiter(windowMs, max) {
   const hits = new Map();
@@ -356,7 +368,7 @@ admin.use('/admin', express.json({ limit: '256kb' }));
 admin.get('/admin/status', (req, res) => {
   const setupRequired = !consoleAuth.isSetUp();
   const loggedIn = !setupRequired && !vault.isLocked() && hasSession(req);
-  const out = { version: VERSION, setupRequired, locked: vault.isLocked(), loggedIn, background: !!RUN.background };
+  const out = { version: VERSION, setupRequired, locked: vault.isLocked(), loggedIn, background: !!RUN.background, platform: process.platform };
   // Il resto solo a chi è entrato nella console.
   if (loggedIn) Object.assign(out, { install: installer.state(), dataDir: DATA_DIR, lockOnRestart: vault.hasMaster(), accounts: loadAccounts().length, apiBase: API_ONLY_LOCAL ? null : `${HOST}:${PORT}` });
   res.json(out);
@@ -643,6 +655,20 @@ admin.post('/admin/shutdown', (req, res) => {
   res.json({ ok: true });
   setTimeout(() => process.exit(0), 300);
 });
+// Recap all'accensione: dove mandarlo, e una prova.
+admin.get('/admin/recap', (req, res) => res.json({ ...recap.prefs(), windowsSupported: notifier.supported(), last: recap.last }));
+admin.post('/admin/recap', (req, res) => {
+  const s = loadSettings(); const b = req.body || {};
+  s.recap = { ...recap.prefs(), ...(typeof b.windows === 'boolean' ? { windows: b.windows } : {}), ...(typeof b.telegram === 'boolean' ? { telegram: b.telegram } : {}) };
+  store.writeJson(FILES.settings, s);
+  res.json({ ...recap.prefs(), windowsSupported: notifier.supported(), last: recap.last });
+});
+admin.post('/admin/recap/test', async (req, res) => {
+  try { res.json(await recap.test()); } catch (err) { res.status(502).json({ error: err.message }); }
+});
+admin.post('/admin/autostart', (req, res) => {
+  try { res.json(installer.setAutostart(!!(req.body || {}).on)); } catch (err) { res.status(400).json({ error: err.message }); }
+});
 // Installazione sul PC (solo .exe per Windows): menu Start e comando `leggio` nel terminale.
 admin.post('/admin/install', (req, res) => {
   try { res.json(installer.install()); }
@@ -751,6 +777,9 @@ async function start(opts = {}) {
       listen(makeApp([admin]), ADMIN_PORT, '127.0.0.1', 'console', 0, announceConsole);
     });
   }
+  // Il recap parte a ogni avvio; il bot aspetta che finisca per non mandare doppioni delle stesse mail.
+  const rp = recap.start();
+  if (telegram.canRun() && recap.prefs().telegram) telegram.holdUntil = rp;
   telegram.start(); // parte solo se configurato, attivo e non bloccato
 }
 

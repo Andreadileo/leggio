@@ -174,3 +174,10 @@ pre.code{background:var(--ink);border:1px solid var(--line);border-radius:var(--
   .col{max-height:none}
 }
 @media (prefers-reduced-motion:reduce){.reader{transition:none}}
+.row.check{cursor:pointer}
+.row.check input{width:18px;height:18px;accent-color:var(--blue);flex:none}
+/* barre di scorrimento scure anche nella finestra tipo app */
+*{scrollbar-color:rgba(255,255,255,.18) transparent}
+pre::-webkit-scrollbar,.docs pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
+pre::-webkit-scrollbar-track{background:transparent}

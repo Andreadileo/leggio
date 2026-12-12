@@ -9,6 +9,9 @@ const args = process.argv.slice(2);
 
 if (args[0] === '--serve') {
   require('./server').start({ background: args.includes('--background') });
+} else if (args[0] === '--autostart') {
+  // All'accensione di Windows: Leggio in background, senza aprire niente.
+  require('./cli').ensureRunning({ quiet: true }).catch(() => { process.exitCode = 1; });
 } else if (args[0] === '--cli') {
   require('./cli').main(args.slice(1)).catch((err) => { console.error('✗ ' + err.message); process.exitCode = 1; });
 } else if (args.length) {

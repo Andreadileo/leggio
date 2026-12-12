@@ -413,7 +413,8 @@ ${bold('Uso')}
   leggio stop            spegne Leggio
   leggio log             le ultime righe del registro di Leggio in background
   leggio installa        aggiunge Leggio al menu Start e il comando «leggio» al terminale (Windows)
-  leggio disinstalla     toglie menu Start e comando (i dati restano)
+  leggio avvio-automatico si|no   Leggio parte da solo all'accensione di Windows
+  leggio disinstalla     toglie menu Start, comando e avvio automatico (i dati restano)
   leggio versione · leggio aiuto
 
 I dati sono in ${rt.dataDir()} (cambiala con LEGGIO_DATA_DIR).`;
@@ -450,6 +451,12 @@ async function main2(argv) {
     case 'log': {
       try { const t = fs.readFileSync(rt.logFile(), 'utf8').split('\n'); return out(t.slice(-(Number(args[0]) || 40)).join('\n')); }
       catch (_) { return out(dim('Nessun registro: Leggio non è mai partito in background.')); }
+    }
+    case 'avvio-automatico': case 'autostart': {
+      const on = /^(si|sì|on|1|yes)$/i.test(args[0] || '');
+      if (!args[0]) return out('Uso: leggio avvio-automatico si | no');
+      const st = require('./lib-install').setAutostart(on);
+      return out(green('✓ ') + (st.autostart ? 'Leggio partirà da solo all\'accensione di Windows.' : 'Avvio automatico spento.'));
     }
     case 'installa': case 'install': {
       const inst = require('./lib-install');

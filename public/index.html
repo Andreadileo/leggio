@@ -226,7 +226,16 @@
         <h2>Leggio su questo PC</h2>
         <div class="row"><div class="main-col"><strong id="installState"></strong><span class="muted" id="installText"></span></div>
           <button class="btn" type="button" id="installBtn"></button></div>
+        <div class="row hidden" id="autostartRow"><div class="main-col"><strong id="autostartState"></strong><span class="muted">Leggio parte da solo, in background, quando accendi il PC ed entri in Windows. Così agenti e bot non restano senza posta e ricevi il recap di quello che è arrivato.</span></div>
+          <button class="btn" type="button" id="autostartBtn"></button></div>
         <div class="err" id="installErr" role="alert"></div>
+      </div>
+      <div class="panel" id="recapPanel">
+        <h2>Recap all'accensione</h2>
+        <p class="muted" style="margin-bottom:12px">Quando Leggio riparte (per esempio all'accensione del PC) ti dice cosa è arrivato mentre era spento: quante mail, da chi, con che oggetto, e quali sembrano sospette. Nessuna AI: il testo delle mail non esce da qui.</p>
+        <label class="row check hidden" id="recapWinRow"><div class="main-col"><strong>Notifica di Windows</strong><span class="muted">Un avviso in basso a destra; cliccandolo si apre la console.</span></div><input type="checkbox" id="recapWin"></label>
+        <label class="row check"><div class="main-col"><strong>Telegram</strong><span class="muted">Un messaggio dal tuo bot con l'elenco (solo mittente e oggetto). Serve il bot collegato.</span></div><input type="checkbox" id="recapTg"></label>
+        <div class="actions"><button class="btn" type="button" id="recapTest">Prova adesso</button><span class="muted" id="recapMsg"></span></div>
       </div>
       <div class="panel">
         <h2>Aggiornamenti</h2>
@@ -257,6 +266,14 @@ curl -H "Authorization: Bearer TOKEN" "BASE/v1/messages?mailbox=ID&amp;unprocess
         <p>Scrive solo nel registro di Leggio, legato al token: la casella non viene toccata.</p>
         <pre class="code">curl -X POST -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
   -d '{"items":[{"mailbox_id":"ID","uid":123}]}' BASE/v1/processed</pre>
+        <div class="hidden" id="psDocs">
+          <h3>Da PowerShell (Windows)</h3>
+          <p>In PowerShell <code>curl</code> non è il vero curl: usa <code>curl.exe</code> come negli esempi sopra, oppure i comandi di PowerShell.</p>
+          <pre class="code">$h = @{ Authorization = "Bearer TOKEN" }
+Invoke-RestMethod -Headers $h "BASE/v1/messages?unprocessed=1"
+Invoke-RestMethod -Headers $h "BASE/v1/messages/MAILBOX_ID/UID"
+Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Body '{"items":[{"mailbox_id":"ID","uid":123}]}' "BASE/v1/processed"</pre>
+        </div>
         <h3>Errori</h3>
         <p><code>401</code> token mancante, sbagliato, revocato o scaduto · <code>429</code> più di 120 richieste al minuto · <code>503</code> Leggio bloccato dopo il riavvio, finché qualcuno non entra nella console · <code>502</code> il server della casella non risponde.</p>
       </div>

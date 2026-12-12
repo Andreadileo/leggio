@@ -135,6 +135,8 @@ class TelegramBot {
     let busy = false; // un controllo alla volta: niente avvisi doppi
     const tick = () => {
       if (busy || gen !== this.gen) return;
+      // All'avvio il recap "mentre eri via" copre le mail arretrate: il primo controllo aspetta che finisca.
+      if (this.holdUntil) { const h = this.holdUntil; this.holdUntil = null; busy = true; Promise.resolve(h).catch(() => {}).finally(() => { busy = false; tick(); }); return; }
       busy = true;
       this.checkNewMail().catch(e => { this.lastError = 'Controllo posta: ' + e.message; }).finally(() => { busy = false; });
     };
@@ -264,6 +266,15 @@ class TelegramBot {
   }
 
   // ---------- Avvisi ----------
+  // Le mail già mostrate nel recap non diventano anche avvisi singoli.
+  absorb(list) {
+    const c = this.config(); const seen = c.seen || {};
+    for (const m of list || []) {
+      const s = seen[m.mailbox_id];
+      if (s && (!s.uidvalidity || s.uidvalidity === m.uidvalidity)) s.maxUid = Math.max(s.maxUid || 0, m.uid);
+    }
+    c.seen = seen; this.save(c);
+  }
   async checkNewMail() {
     const c = this.config();
     if (!this.running || !c.chatId) return;
