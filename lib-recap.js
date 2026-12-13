@@ -35,7 +35,13 @@ class Recap {
       const list = byBox[a.id];
       if (!list) { if (!st.seen[a.id]) st.seen[a.id] = { uidvalidity: null, maxUid: 0 }; continue; }
       const uv = list[0].uidvalidity, max = Math.max(0, ...list.map(m => m.uid));
-      const prev = st.seen[a.id];
+      let prev = st.seen[a.id];
+      // Primo avvio del recap: se il bot Telegram aveva già un punto di partenza per questa casella, si parte da lì,
+      // così le mail arrivate mentre Leggio era spento finiscono nel recap e non in tanti avvisi singoli.
+      if (!prev && this.telegram && this.telegram.config) {
+        const tgs = (this.telegram.config().seen || {})[a.id];
+        if (tgs && tgs.maxUid && (!tgs.uidvalidity || tgs.uidvalidity === uv)) prev = st.seen[a.id] = { uidvalidity: uv, maxUid: tgs.maxUid };
+      }
       if (!prev || (prev.uidvalidity && prev.uidvalidity !== uv)) { st.seen[a.id] = { uidvalidity: uv, maxUid: max }; first = first || !prev; continue; }
       prev.uidvalidity = uv;
       list.filter(m => m.uid > prev.maxUid).forEach(m => fresh.push(m));
@@ -46,9 +52,9 @@ class Recap {
   }
 
   // Segnala le sospette controllando il testo IN LOCALE (non esce da Leggio). Al massimo 15 mail.
-  async flag(fresh) {
+  async flag(fresh, max = 15) {
     const accs = this.accounts();
-    for (const m of fresh.slice(0, 15)) {
+    for (const m of fresh.slice(0, max)) {
       try { const full = await this.message(accs.find(a => a.id === m.mailbox_id), m.uid); m.level = full.security.level; } catch (_) {}
     }
   }
@@ -90,7 +96,8 @@ class Recap {
     const p = this.prefs();
     const { tg, win, list } = this.textFor(fresh, since, errors);
     const out = { windows: null, telegram: null };
-    if (p.windows || test) out.windows = await this.notify({ ...win, title: (test ? '[Prova] ' : '') + win.title, url: this.consoleUrl(), dataDir: this.dataDir }).catch(e => ({ ok: false, reason: e.message }));
+    const limit = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r({ ok: false, reason: 'nessuna risposta da Windows' }), ms))]);
+    if (p.windows || test) out.windows = await limit(this.notify({ ...win, title: (test ? '[Prova] ' : '') + win.title, url: this.consoleUrl(), dataDir: this.dataDir }).catch(e => ({ ok: false, reason: e.message })), 25000);
     const tgc = this.telegram && this.telegram.config();
     if ((p.telegram || test) && this.telegram && this.telegram.running && tgc.chatId) {
       try { await this.telegram.send((test ? '🧪 <i>Prova del recap</i>\n' : '') + tg); this.telegram.lastList = list; out.telegram = { ok: true }; }
@@ -137,8 +144,8 @@ class Recap {
   }
   async test() {
     const d = await this.diff(); // solo per avere mail vere da mostrare: il punto di partenza NON si salva
-    let sample = d.fresh.length ? d.fresh : (await this.inbox(this.accounts(), 3)).data.slice(0, 3);
-    await this.flag(sample);
+    const sample = (d.fresh.length ? d.fresh : (await this.inbox(this.accounts(), 3)).data).slice(0, 5);
+    await this.flag(sample, 3); // per la prova bastano poche mail: deve rispondere in pochi secondi
     return this.deliver(sample, d.since, d.errors, { test: true });
   }
 }

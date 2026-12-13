@@ -242,6 +242,19 @@ async function adm(p, body, method) {
     await sleep(3000);
     assert.ok(!sent.slice(n).some(s => /Mentre eri via/.test(s.text)));
   });
+  await t('primo avvio del recap (nessun recap.json): parte dal punto del bot e raccoglie le arretrate', async () => {
+    await sleep(1500);
+    child.kill(); await new Promise(r => child.once('exit', r));
+    fs.rmSync(path.join(dataDir, 'recap.json'), { force: true });
+    await withInbox(c => c.append('INBOX', mail('Paolo <paolo@ditta.it>', 'Preventivo ponteggi', 'Corpo riservato'), []));
+    const n = sent.length;
+    await restart(ENV);
+    JAR = ''; await adm('/admin/login', { password: 'password-console-1' });
+    const m = await waitSent(s => sent.indexOf(s) >= n && /Mentre eri via: 1 mail/.test(s.text), 10000);
+    assert.match(m.text, /Preventivo ponteggi/);
+    await sleep(3000);
+    assert.ok(!sent.slice(n).some(s => /📬/.test(s.text) && /Preventivo ponteggi/.test(s.text)), 'arrivata anche come avviso singolo');
+  });
   await t('preferenze del recap salvate; la prova manda un messaggio anche con Telegram spento nel recap', async () => {
     const r = await adm('/admin/recap', { telegram: false, windows: false });
     assert.equal(r.data.telegram, false); assert.equal(r.data.windowsSupported, process.platform === 'win32');

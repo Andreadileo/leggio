@@ -130,7 +130,7 @@ Found a vulnerability? Please read [SECURITY.md](SECURITY.md) and report it priv
 
 ## Tests
 
-The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 103 tests in all. On Linux:
+The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 104 tests in all. On Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

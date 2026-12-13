@@ -132,7 +132,7 @@ Hai trovato una vulnerabilità? Leggi [SECURITY.md](SECURITY.md) e segnalala in 
 
 ## Test
 
-I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 103 test in tutto. Su Linux:
+I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 104 test in tutto. Su Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd
