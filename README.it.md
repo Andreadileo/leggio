@@ -55,7 +55,7 @@ leggio stop         spegne Leggio
 
 **Avvio con Windows e recap di quello che ti sei perso.** Attiva *Avvio all'accensione* e Leggio parte da solo in background quando entri in Windows. A ogni avvio ti dice cosa è arrivato mentre era spento, con una notifica di Windows e/o un messaggio Telegram: quante mail per casella, da chi, con che oggetto, e quali sembrano sospette. Nessuna AI: il testo delle mail resta in Leggio.
 
-C'è anche una **[guida passo per passo in PDF](site/leggio-guida.pdf)**: installazione, caselle, token, Telegram, sicurezza e problemi comuni.
+Sito: **[leggio.mclconsulting.tech](https://leggio.mclconsulting.tech)**. C'è anche una **[guida passo per passo in PDF](site/leggio-guida.pdf)**: installazione, caselle, token, Telegram, sicurezza e problemi comuni.
 
 ## Avvio rapido (dal codice)
 

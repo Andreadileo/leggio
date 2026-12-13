@@ -49,7 +49,7 @@ leggio stop         stop Leggio
 
 **Start with Windows and a recap of what you missed.** Turn on *Start with Windows* and Leggio starts in the background when you log in. Each time it starts it tells you what arrived while it was off, as a Windows notification and/or a Telegram message: how many emails per mailbox, from whom, with what subject, and which ones look suspicious. No AI involved; the text of your mail stays in Leggio.
 
-There is also a step-by-step **[player’s guide (PDF, Italian)](site/leggio-guida.pdf)**.
+Website: **[leggio.mclconsulting.tech](https://leggio.mclconsulting.tech)**. There is also a step-by-step **[player’s guide (PDF, Italian)](site/leggio-guida.pdf)**.
 
 ## Quick start (from source)
 
