@@ -4,6 +4,10 @@ Leggio was created by Andrea Di Leo in Rome in **July 2026**. It started under t
 
 *Leggio è stato creato da Andrea Di Leo a Roma nel **luglio 2026**. È nato con il nome Relvane ed è diventato open source come Leggio nel novembre 2026.*
 
+## 1.1.1 — 2026-12-14
+
+- `GET /v1/messages` now includes `security_level` (`none`/`medium`/`high`) for messages that have been opened at least once, `null` for the others. Leggio remembers only the level (in `levels.json`, at most 5,000 entries, reset when Leggio is updated), never text, senders or subjects. Apps no longer need to open every message just to know whether it is suspicious
+
 ## 1.1.0 — 2026-12-12
 
 - **Leggio.exe**: a single Windows file, nothing to install (built with `npm run build:exe`)

@@ -12,6 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const assert = require('assert');
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const { ImapFlow } = require('imapflow');
 
 const IMAP = { host: process.env.TEST_IMAP_HOST, port: Number(process.env.TEST_IMAP_PORT || 1143), secure: process.env.TEST_IMAP_TLS === '1' };
@@ -208,6 +209,16 @@ const v1 = (p, o) => req(BASE, p, o);
   await t('mail normale: livello none', async () => {
     const r = await v1(`/v1/messages/${mb1}/${bySubj('Ordine 4821').uid}`, { token });
     assert.equal(r.data.data.security.level, 'none');
+  });
+  await t('l\'elenco ricorda il livello delle mail già aperte (null per le altre), senza testo salvato', async () => {
+    const all = (await v1('/v1/messages?mailbox=' + mb1, { token })).data.data;
+    const lv = Object.fromEntries(all.map(m => [m.subject, m.security_level]));
+    assert.equal(lv['Ordine 4821'], 'none');
+    assert.ok(all.some(m => m.security_level === 'high'), JSON.stringify(lv));
+    assert.ok(all.every(m => ['none', 'medium', 'high', null].includes(m.security_level)));
+    await sleep(1300);
+    const saved = fs.readFileSync(path.join(dataDir, 'levels.json'), 'utf8');
+    assert.ok(!/Ordine 4821|Gentile|@/.test(saved), 'levels.json deve contenere solo i livelli');
   });
   await t('SOLA LETTURA: dopo aver letto i corpi, nessuna mail risulta "letta" sul server', async () => {
     const flags = await seenFlags(U1); assert.ok(Object.keys(flags).length === 4);

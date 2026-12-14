@@ -100,6 +100,28 @@ function friendlyImapError(err) {
   if (/Command failed/i.test(msg)) return msg + ' — su Aruba succede con le caselle nuove: cambia la password dalla webmail al primo accesso.';
   return msg;
 }
+// ---------- Livello di sicurezza ricordato ----------
+// Il livello (none/medium/high) si calcola solo aprendo una mail. Leggio se lo ricorda, così l'elenco lo
+// mostra senza riscaricare niente. Si salva solo il livello, legato a casella + uidvalidity + uid e alla
+// versione di Leggio (regole nuove = livelli da ricalcolare). Nessun testo, mittente o oggetto.
+const LEVELS_MAX = 5000;
+let levels = null, levelsTimer = null;
+function levelsMap() {
+  if (levels) return levels;
+  const saved = store.readJson(path.join(DATA_DIR, 'levels.json'), {});
+  levels = new Map(saved.version === VERSION && Array.isArray(saved.entries) ? saved.entries : []);
+  return levels;
+}
+const levelKey = (mailboxId, uidvalidity, uid) => `${mailboxId}:${uidvalidity || ''}:${uid}`;
+function rememberLevel(mailboxId, uidvalidity, uid, level) {
+  const m = levelsMap(); const k = levelKey(mailboxId, uidvalidity, uid);
+  m.delete(k); m.set(k, level);
+  while (m.size > LEVELS_MAX) m.delete(m.keys().next().value);
+  clearTimeout(levelsTimer);
+  levelsTimer = setTimeout(() => { try { store.writeJson(path.join(DATA_DIR, 'levels.json'), { version: VERSION, entries: [...m] }); } catch (_) {} }, 1000);
+}
+const knownLevel = (m) => levelsMap().get(levelKey(m.mailbox_id, m.uidvalidity, m.uid)) || null;
+
 async function fetchInbox(a, limit) {
   let c; const messages = [];
   try {
@@ -146,6 +168,7 @@ async function fetchMessage(a, uid) {
       const parsed = await simpleParser(raw);
       const { text, text_source } = bestText(parsed, raw);
       const security = scanContent(text, parsed.html || '');
+      rememberLevel(a.id, c.mailbox.uidValidity != null ? String(c.mailbox.uidValidity) : null, Number(uid), security.level);
       const subject = fixMojibake(parsed.subject || '');
       const from = fixMojibake(parsed.from ? parsed.from.text : '');
       return {
@@ -164,6 +187,7 @@ async function fetchMessage(a, uid) {
 async function inboxFor(accs, limit) {
   const results = await Promise.all(accs.map(a => fetchInbox(a, limit)));
   const data = results.flatMap(r => r.messages).sort((x, y) => new Date(y.date || 0) - new Date(x.date || 0));
+  for (const m of data) m.security_level = knownLevel(m); // null = mail mai aperta: livello non ancora calcolato
   const errors = results.map((r, i) => r.error ? { mailbox: accs[i].name, mailbox_id: accs[i].id, error: r.error } : null).filter(Boolean);
   return { data, errors };
 }

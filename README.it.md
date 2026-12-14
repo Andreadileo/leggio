@@ -83,7 +83,7 @@ Indirizzo `http://localhost:4000` · intestazione `Authorization: Bearer <token>
 | Metodo | Percorso | Cosa fa |
 |---|---|---|
 | `GET` | `/v1/mailboxes` | Le caselle che questo token può vedere |
-| `GET` | `/v1/messages?limit=25` | Le ultime mail di tutte le caselle, senza il corpo |
+| `GET` | `/v1/messages?limit=25` | Le ultime mail di tutte le caselle, senza il corpo. Ognuna ha `security_level` (`none`/`medium`/`high`) se è già stata aperta almeno una volta, altrimenti `null` |
 | `GET` | `/v1/messages?mailbox=<id>&unprocessed=1` | Una sola casella, solo le mail che questo token non ha ancora segnato come elaborate |
 | `GET` | `/v1/messages/<mailbox_id>/<uid>` | La mail completa: `text`, `text_source`, `html`, `text_for_agent`, `attachments`, `security` |
 | `POST` | `/v1/processed` | `{"items":[{"mailbox_id","uid"}]}`: segna le mail come elaborate. Scrive solo nel registro di Leggio, mai nella casella |
@@ -132,7 +132,7 @@ Hai trovato una vulnerabilità? Leggi [SECURITY.md](SECURITY.md) e segnalala in 
 
 ## Test
 
-I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 104 test in tutto. Su Linux:
+I test usano un vero server IMAP (Dovecot) e un finto server Telegram. Coprono sola lettura, token, password della console e blocco al riavvio, protezioni della console, segnalazioni di injection e regole di privacy del bot: 105 test in tutto. Su Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

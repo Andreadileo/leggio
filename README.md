@@ -79,7 +79,7 @@ Base URL `http://localhost:4000` · header `Authorization: Bearer <token>`
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/v1/mailboxes` | Mailboxes this token can see |
-| `GET` | `/v1/messages?limit=25` | Latest messages from all mailboxes, without bodies |
+| `GET` | `/v1/messages?limit=25` | Latest messages from all mailboxes, without bodies. Each has `security_level` (`none`/`medium`/`high`) once the message has been opened at least once, otherwise `null` |
 | `GET` | `/v1/messages?mailbox=<id>&unprocessed=1` | One mailbox, only messages this token hasn't marked as processed |
 | `GET` | `/v1/messages/<mailbox_id>/<uid>` | Full message: `text`, `text_source`, `html`, `text_for_agent`, `attachments`, `security` |
 | `POST` | `/v1/processed` | `{"items":[{"mailbox_id","uid"}]}`: marks messages as processed. Writes only to Leggio's own log, never to the mailbox |
@@ -130,7 +130,7 @@ Found a vulnerability? Please read [SECURITY.md](SECURITY.md) and report it priv
 
 ## Tests
 
-The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 104 tests in all. On Linux:
+The tests run against a real IMAP server (Dovecot) and a fake Telegram API. They cover read-only behaviour, tokens, the console password and the lock on restart, console protections, injection flags, and the bot's privacy rules: 105 tests in all. On Linux:
 
 ```bash
 sudo apt-get install -y dovecot-imapd

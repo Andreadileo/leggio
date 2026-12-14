@@ -256,7 +256,7 @@
         <h3>Caselle</h3>
         <pre class="code">curl -H "Authorization: Bearer TOKEN" BASE/v1/mailboxes</pre>
         <h3>Ultime mail (senza il corpo)</h3>
-        <p>Tutte le caselle insieme, oppure una sola con <code>mailbox=</code>. Con <code>unprocessed=1</code> ricevi solo quelle che questo token non ha ancora segnato come elaborate.</p>
+        <p>Tutte le caselle insieme, oppure una sola con <code>mailbox=</code>. Con <code>unprocessed=1</code> ricevi solo quelle che questo token non ha ancora segnato come elaborate. Ogni mail ha <code>security_level</code>: <code>none</code>, <code>medium</code> o <code>high</code> se è già stata aperta almeno una volta, <code>null</code> se no.</p>
         <pre class="code">curl -H "Authorization: Bearer TOKEN" "BASE/v1/messages?limit=25"
 curl -H "Authorization: Bearer TOKEN" "BASE/v1/messages?mailbox=ID&amp;unprocessed=1"</pre>
         <h3>Una mail completa</h3>

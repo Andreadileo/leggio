@@ -1,6 +1,6 @@
 {
   "name": "leggio",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Read-only email for AI agents: connect IMAP mailboxes and expose them through a local REST API with revocable tokens, prompt-injection flags and an optional Telegram bot. Nothing can send, move or delete mail.",
   "keywords": [
     "email",
